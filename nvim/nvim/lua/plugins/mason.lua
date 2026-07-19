@@ -3,5 +3,7 @@ return {
   build = ":MasonUpdate",
   -- コマンドを実行するまでロードしない
   cmd = { "Mason", "MasonUpdate", "MasonLog", "MasonInstall", "MasonUninstall", "MasonUninstallAll" },
-  opts = {},
+  opts = {
+    PATH = "append",
+  },
 }
