@@ -1,6 +1,3 @@
--- leader key を' ' に 
-vim.g.mapleader = ' '
-
 local keymap = vim.keymap.set
 
 -- git リポジトリのルートディレクトリを取得する

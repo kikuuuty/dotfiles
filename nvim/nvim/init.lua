@@ -1,3 +1,5 @@
+vim.g.mapleader = ' '
+
 --require("config.path")
 require("config.options")
 require("config.gui")
