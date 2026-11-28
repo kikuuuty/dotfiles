@@ -6,7 +6,7 @@ return {
     {
       "mason-org/mason-lspconfig.nvim",
       opts = {
-        ensure_installed = { "lua_ls", },
+        ensure_installed = { "lua_ls", "csharp_ls" },
         automatic_enable = false, -- 手動で有効化する
       },
     },
@@ -44,6 +44,6 @@ return {
       },
     })
 
-    vim.lsp.enable({ "clangd", "lua_ls" })
+    vim.lsp.enable({ "clangd", "lua_ls", "csharp_ls" })
   end,
 }
