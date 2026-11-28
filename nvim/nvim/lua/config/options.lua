@@ -20,7 +20,7 @@ vim.opt.confirm       = true                                -- 未保存時は�
 -- =====================================
 vim.opt.hidden     = true                                   -- 未保存でもバッファ切替可
 vim.opt.autochdir  = true                                   -- ファイルのディレクトリへ自動移動
-vim.opt.shellslash = true                                   -- Windowsでも'/'区切りを許可
+vim.opt.shellslash = false                                  -- Windowsでも'/'区切りを許可
 vim.opt.history    = 50                                     -- コマンド/検索履歴数
 
 -- =====================================
