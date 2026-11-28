@@ -12,3 +12,7 @@ if vim.g.neovide then
   require("config.neovide_config")
 end
 
+-- gnvim専用
+if vim.g.gnvim then
+  require("config.gnvim_config")
+end
