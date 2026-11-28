@@ -1,28 +1,29 @@
-﻿return {
+﻿local filetypes = { "c", "cpp", "cs", "lua", "python", "json" }
+
+return {
   "nvim-treesitter/nvim-treesitter",
-  branch = "master",
+  branch = "main",
+  lazy = false,
   build = ":TSUpdate",
-  config = function(_, _)
-    require("nvim-treesitter.configs").setup({
-      -- パーサー名のリスト、または"all"
-      ensure_installed = { "c", "cpp", "lua", "python", "json", },
+  config = function()
+    local get_lang = vim.treesitter.language.get_lang
+    require("nvim-treesitter").install(vim.tbl_map(get_lang, filetypes))
 
-      -- パーサーを同期的にインストールする (ensure_installedにのみ適用)
-      sync_install = false,
+    vim.api.nvim_create_autocmd("FileType", {
+      group = vim.api.nvim_create_augroup("dotfiles_treesitter", { clear = true }),
+      pattern = filetypes,
+      callback = function(event)
+        local lang = get_lang(event.match)
+        -- 初回の非同期インストール中は、利用できるパーサーだけを使う。
+        if not vim.treesitter.language.add(lang) then
+          return
+        end
+        vim.treesitter.start(event.buf, lang)
 
-      -- バッファを開いたときにパーサーを自動的にインストールするか
-      -- tree-sitter-cliが必須 
-      auto_install = false,
-
-      highlight = {
-        enable = true,                            	-- ハイライトを有効に
-        additional_vim_regex_highlighting = false,	-- Vimの正規表現ベースのハイライト機能も有効にするか
-      },
-
-      indent = {
-        enable = true,  -- インデントを有効に
-        disable = { "c", "cpp" }, -- C/C++ は標準の cindent を使う
-      },
+        if vim.tbl_contains({ "lua", "python", "json" }, lang) then
+          vim.bo[event.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
+      end,
     })
   end,
 }

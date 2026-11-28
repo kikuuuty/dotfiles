@@ -9,6 +9,7 @@
 | Neovim 本体 | `winget install -e --id Neovim.Neovim` |
 | Git | `winget install -e --id Git.Git` |
 | LLVM / Clang / clangd | `winget install -e --id LLVM.LLVM` |
+| tree-sitter CLI | `winget install -e --id tree-sitter.tree-sitter-cli` |
 | .NET 10 SDK (C# LSP 用) | `winget install -e --id Microsoft.DotNet.SDK.10` |
 | CMake | `winget install -e --id Kitware.CMake` |
 | ripgrep | `winget install -e --id BurntSushi.ripgrep` |
@@ -16,7 +17,7 @@
 | Ninja (任意) | `winget install -e --id Ninja-build.Ninja` |
 | Neovide (任意) | `winget install -e --id Neovide.Neovide` |
 
-Treesitter parser 更新には `tree-sitter-cli` も必要です。C/C++ LSP と native plugin build のため、`clangd`、C/C++ compiler、`cmake` が PATH から使える状態にしてください。Neovide や lualine のアイコン表示には Nerd Font があると見やすくなります。
+Treesitter には Neovim 0.12 以降を使います。parser のビルドには `tree-sitter` CLI 0.26.1 以降、`tar`、`curl`、C compiler が必要です。C/C++ LSP と native plugin build のため、`clangd` と `cmake` も PATH から使える状態にしてください。Neovide や lualine のアイコン表示には Nerd Font があると見やすくなります。
 
 ## インストール
 
@@ -67,10 +68,10 @@ nvim\install.bat
 
 ## Treesitter
 
-- 対象 parser は `c`、`cpp`、`lua`、`python`、`json` です。
-- `auto_install = false` のため、parser 更新は必要に応じて `:TSUpdate` を実行します。
-- highlight は Treesitter を使います。
-- indent は Treesitter を有効にしていますが、`c` / `cpp` は無効化して標準の `cindent` を使います。C++ では `after/ftplugin/cpp.lua` で `cinoptions = 'g0,N-s,:0'` を指定し、属性指定子や `template <...>` の直後だけ追加補正しています。
+- `nvim-treesitter` の `main` を使います。旧 `master` からの移行時は `:Lazy update nvim-treesitter` を実行して Neovim を再起動します。
+- 起動時に `c`、`cpp`、`c_sharp`、`lua`、`python`、`json` の不足分を非同期でインストールします。プラグイン更新時は `:TSUpdate` が走り、手動でも実行できます。
+- 6言語のハイライトには Neovim の Tree-sitter を使います。C# (`.cs`) のインデントには Neovim 標準の `GetCSIndent`、Lua、Python、JSON のインデントには `nvim-treesitter` を使います。
+- C と C++ のインデントには標準の `cindent` を使います。C++ では `after/ftplugin/cpp.lua` で既存の補正を適用します。
 
 ## Telescope
 
