@@ -1,32 +1,61 @@
 
--- gitのブランチ名を取得する
-local function update_git_branch()
-  local file_dir = vim.fn.expand("%:p:h")
-  if file_dir == "" then
-    vim.b.git_branch_cached = "untracked"
-    return
+-- 同じディレクトリの問い合わせが進行中なら、結果を待つバッファをまとめる。
+local pending = {}
+
+local function read_git(dir, args, callback)
+  local cmd = vim.list_extend({ "git", "-C", dir }, args)
+  local ok = pcall(vim.system, cmd, { text = true }, vim.schedule_wrap(function(result)
+    callback(result.code == 0 and vim.trim(result.stdout) or nil)
+  end))
+  if not ok then
+    callback(nil)
+  end
+end
+
+local function update_git_branch(event)
+  local buf = event.buf
+  local name = vim.api.nvim_buf_get_name(buf)
+  local dir = name == "" and vim.fs.normalize(vim.fn.getcwd(), { expand_env = false }) or vim.fs.dirname(name)
+  if vim.b[buf].git_branch_dir ~= dir then
+    vim.b[buf].git_branch_dir = dir
+    vim.b[buf].git_branch_cached = nil
   end
 
-  local out = vim.fn.systemlist({ "git", "-C", file_dir, "rev-parse", "--abbrev-ref", "HEAD" })
-  if vim.v.shell_error ~= 0 or not out[1] or out[1] == "" then
-    -- Git 管理外の場合はプレースホルダー
-    vim.b.git_branch_cached = "untracked"
+  if pending[dir] then
+    pending[dir][buf] = true
     return
   end
+  local buffers = { [buf] = true }
+  pending[dir] = buffers
 
-  local branch = out[1]
-  if branch == "HEAD" then
-    local sha = vim.fn.systemlist({ "git", "-C", file_dir, "rev-parse", "--short", "HEAD" })[1] or ""
-    branch = sha ~= "" and ("detached@" .. sha) or "untracked"
+  local function finish(branch)
+    pending[dir] = nil
+    for waiting_buf in pairs(buffers) do
+      if vim.api.nvim_buf_is_valid(waiting_buf) and vim.b[waiting_buf].git_branch_dir == dir then
+        vim.b[waiting_buf].git_branch_cached = branch or "untracked"
+      end
+    end
+    require("lualine").refresh({ place = { "statusline" } })
   end
-  vim.b.git_branch_cached = branch
+
+  read_git(dir, { "branch", "--show-current" }, function(branch)
+    if branch == "" then
+      -- detached HEAD のときだけ短縮 SHA を取得する。
+      read_git(dir, { "rev-parse", "--short", "HEAD" }, function(sha)
+        finish(sha and ("detached@" .. sha))
+      end)
+    else
+      finish(branch)
+    end
+  end)
 end
 
 return {
   "nvim-lualine/lualine.nvim",
   dependencies = { "nvim-tree/nvim-web-devicons" },
   config = function()
-    vim.api.nvim_create_autocmd({ "BufEnter", "FocusGained", "DirChanged" }, {
+    vim.api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "FocusGained", "DirChanged" }, {
+      group = vim.api.nvim_create_augroup("dotfiles_git_branch", { clear = true }),
       callback = update_git_branch,
     })
     require("lualine").setup({

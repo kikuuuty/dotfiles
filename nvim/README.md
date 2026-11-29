@@ -44,6 +44,7 @@ nvim\install.bat
 
 - colorscheme は `catppuccin-macchiato` です。colorscheme 側の italic は無効化しています。
 - statusline は `lualine.nvim` です。filename、Git branch、diff、diagnostics、LSP status、encoding、fileformat、location、progress を表示します。
+- Git ブランチはファイルのディレクトリ（無名バッファでは作業ディレクトリ）を基準に非同期で取得します。detached HEAD は `detached@短縮SHA`、Git 管理外は `untracked` と表示します。
 - Neovide の時だけ `neovide_config.lua` を読み込みます。既定フォントは `FiraMono Nerd Font Mono:h12` です。
 
 ## 補完
