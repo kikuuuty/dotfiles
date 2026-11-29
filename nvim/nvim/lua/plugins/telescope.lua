@@ -4,6 +4,12 @@ return {
     dependencies = { 'nvim-lua/plenary.nvim' },
     opts = {
       defaults = {
+        mappings = {
+          n = {
+            ["<C-n>"] = "move_selection_next",
+            ["<C-p>"] = "move_selection_previous",
+          },
+        },
         layout_strategy = "vertical",
         layout_config = {
           vertical = {
