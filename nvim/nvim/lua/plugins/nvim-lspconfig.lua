@@ -30,7 +30,7 @@ return {
         "--completion-style=detailed",
         "--function-arg-placeholders",
         "--fallback-style=llvm",
-        "--query-driver=**/cl.exe;**/clang*.exe;**/clang++.exe",
+        "--query-driver=**/cl.exe,**/cl.EXE,**/clang*.exe,**/clang*.EXE",
       },
       root_markers = { ".clangd", "compile_commands.json" },
       filetypes = { "c", "cpp" }

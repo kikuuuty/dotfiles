@@ -61,7 +61,7 @@ nvim\install.bat
 
 - Mason は `lua_ls` と `csharp_ls` を自動インストールします。
 - `mason-lspconfig.nvim` は `automatic_enable = false`。LSP は `nvim-lspconfig.lua` で `clangd`、`lua_ls`、`csharp_ls` を手動有効化しています。
-- `clangd` は `--background-index`、`--clang-tidy`、`--header-insertion=iwyu`、`--completion-style=detailed`、`--function-arg-placeholders`、`--fallback-style=llvm`、`--query-driver=**/cl.exe;**/clang*.exe;**/clang++.exe` を指定しています。
+- `clangd` は `--background-index`、`--clang-tidy`、`--header-insertion=iwyu`、`--completion-style=detailed`、`--function-arg-placeholders`、`--fallback-style=llvm`、`--query-driver=**/cl.exe,**/cl.EXE,**/clang*.exe,**/clang*.EXE` を指定しています。
 - `clangd` の root marker は `.clangd` と `compile_commands.json`、対象 filetype は `c` / `cpp` です。
 - `lua_ls` は `vim` global を diagnostic の既知 symbol として扱います。
 - C# は `.sln`、`.slnx`、または `.csproj` のあるプロジェクト内で `.cs` を開くと `csharp_ls` が起動します。初回は `:Mason` で `csharp-language-server` のインストール完了を確認し、必要なら `.cs` を開き直してください。接続は `:checkhealth vim.lsp` で確認できます。
