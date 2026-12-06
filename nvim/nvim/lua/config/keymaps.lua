@@ -20,11 +20,11 @@ keymap('n', 'n', 'nzz')
 keymap('n', 'N', 'Nzz')
 
 -- スニペット
-local ls = require("luasnip")
-keymap({"i"}, "<C-K>", function() ls.expand() end, { silent = true, desc = "LuaSnip: スニペットを展開" })
-keymap({"i", "s"}, "<C-l>", function() ls.jump( 1) end, { silent = true, desc = "LuaSnip: 次の位置へジャンプ" })
-keymap({"i", "s"}, "<C-h>", function() ls.jump(-1) end, { silent = true, desc = "LuaSnip: 前の位置へジャンプ" })
+keymap({"i"}, "<C-K>", function() require("luasnip").expand() end, { silent = true, desc = "LuaSnip: スニペットを展開" })
+keymap({"i", "s"}, "<C-l>", function() require("luasnip").jump(1) end, { silent = true, desc = "LuaSnip: 次の位置へジャンプ" })
+keymap({"i", "s"}, "<C-h>", function() require("luasnip").jump(-1) end, { silent = true, desc = "LuaSnip: 前の位置へジャンプ" })
 keymap({"i", "s"}, "<C-e>", function()
+  local ls = require("luasnip")
   if ls.choice_active() then
     ls.change_choice(1)
   end
@@ -50,9 +50,14 @@ keymap("n", "<leader>rn", lsp_buf.rename, { desc = "LSP: シンボル名を変�
 keymap("v", "<leader>s", ":sort<CR>", { silent = true, desc = "Visual: 選択範囲をソート" })
 
 -- Telescope
-local tb = require('telescope.builtin')
+local function telescope_picker(name)
+  return function()
+    require('telescope.builtin')[name]()
+  end
+end
+
 local function grep_word(search)
-  tb.grep_string({
+  require('telescope.builtin').grep_string({
     cwd = get_root(),
     search = search,
     additional_args = { "--word-regexp" },
@@ -73,20 +78,22 @@ local function grep_clipboard_text()
   end
 end
 
-keymap("n", "<C-p>", tb.git_files, { desc = "Telescope: Git管理ファイルを検索" })
-keymap("n", "<leader>b", tb.buffers, { desc = "Telescope: バッファ一覧を表示" })
-keymap("n", "<leader>o", tb.oldfiles, { desc = "Telescope: 最近開いたファイルを検索" })
-keymap('n', '<leader>f', function() tb.live_grep({ cwd = get_root() }) end, { desc = 'Telescope: リポジトリ内をgrep検索' })
+keymap("n", "<C-p>", telescope_picker("git_files"), { desc = "Telescope: Git管理ファイルを検索" })
+keymap("n", "<leader>b", telescope_picker("buffers"), { desc = "Telescope: バッファ一覧を表示" })
+keymap("n", "<leader>o", telescope_picker("oldfiles"), { desc = "Telescope: 最近開いたファイルを検索" })
+keymap("n", "<leader>f", function()
+  require('telescope.builtin').live_grep({ cwd = get_root() })
+end, { desc = "Telescope: リポジトリ内をgrep検索" })
 keymap("n", "<leader>g", function() grep_word(vim.fn.expand("<cword>")) end, { desc = "Telescope: カーソル下の単語をgrep検索" })
 keymap("n", "<leader>gy", grep_yank_text, { desc = "Telescope: yank内容をgrep検索" })
 keymap("n", "<leader>g*", grep_clipboard_text, { desc = "Telescope: クリップボード内容をgrep検索" })
-keymap("n", "<leader>/", tb.current_buffer_fuzzy_find, { desc = "Telescope: 現在バッファ内を検索" })
-keymap("n", "<leader>gd", tb.lsp_definitions, { desc = "Telescope: 定義へ移動" })
-keymap("n", "<leader>gr", tb.lsp_references, { desc = "Telescope: 参照一覧を表示" })
-keymap("n", "<leader>gt", tb.lsp_type_definitions, { desc = "Telescope: 型定義へ移動" })
-keymap("n", "<leader>gi", tb.lsp_implementations, { desc = "Telescope: 実装へ移動" })
-keymap("n", "<leader>gI", tb.lsp_incoming_calls, { desc = "Telescope: 呼び出し元一覧を表示" })
-keymap("n", "<leader>go", tb.lsp_outgoing_calls, { desc = "Telescope: 呼び出し先一覧を表示" })
-keymap("n", "<leader>q", tb.diagnostics, { desc = "Telescope: 診断一覧を表示" })
-keymap("n", "<leader>h", tb.help_tags, { desc = "Telescope: ヘルプを検索" })
-keymap("n", "<leader>k", tb.keymaps, { desc = "Telescope: キーマップ一覧を表示" })
+keymap("n", "<leader>/", telescope_picker("current_buffer_fuzzy_find"), { desc = "Telescope: 現在バッファ内を検索" })
+keymap("n", "<leader>gd", telescope_picker("lsp_definitions"), { desc = "Telescope: 定義へ移動" })
+keymap("n", "<leader>gr", telescope_picker("lsp_references"), { desc = "Telescope: 参照一覧を表示" })
+keymap("n", "<leader>gt", telescope_picker("lsp_type_definitions"), { desc = "Telescope: 型定義へ移動" })
+keymap("n", "<leader>gi", telescope_picker("lsp_implementations"), { desc = "Telescope: 実装へ移動" })
+keymap("n", "<leader>gI", telescope_picker("lsp_incoming_calls"), { desc = "Telescope: 呼び出し元一覧を表示" })
+keymap("n", "<leader>go", telescope_picker("lsp_outgoing_calls"), { desc = "Telescope: 呼び出し先一覧を表示" })
+keymap("n", "<leader>q", telescope_picker("diagnostics"), { desc = "Telescope: 診断一覧を表示" })
+keymap("n", "<leader>h", telescope_picker("help_tags"), { desc = "Telescope: ヘルプを検索" })
+keymap("n", "<leader>k", telescope_picker("keymaps"), { desc = "Telescope: キーマップ一覧を表示" })

@@ -43,13 +43,14 @@ nvim\install.bat
 ## UI
 
 - colorscheme は `catppuccin-macchiato` です。colorscheme 側の italic は無効化しています。
-- statusline は `lualine.nvim` です。filename、Git branch、diff、diagnostics、LSP status、encoding、fileformat、location、progress を表示します。
+- statusline は `lualine.nvim` です。起動後の `VeryLazy` でアイコンの依存プラグインと一緒に読み込み、filename、Git branch、diff、diagnostics、LSP status、encoding、fileformat、location、progress を表示します。
 - Git ブランチはファイルのディレクトリ（無名バッファでは作業ディレクトリ）を基準に非同期で取得します。detached HEAD は `detached@短縮SHA`、Git 管理外は `untracked` と表示します。
 - Neovide の時だけ `neovide_config.lua` を読み込みます。既定フォントは `FiraMono Nerd Font Mono:h12` です。
 
 ## 補完
 
 - 補完は `blink.cmp` と LuaSnip を使います。
+- `blink.cmp` は挿入モードかコマンドラインに入ったとき、LuaSnip は挿入モードに入ったときに読み込みます。各プラグインのコマンドも直接実行できます。
 - `blink.cmp` は入力中に補完メニューを自動表示します。`<C-Space>` でも手動表示できます。
 - 候補移動は `<Tab>` / `<C-n>` / `<Down>` と `<S-Tab>` / `<C-p>` / `<Up>`、候補確定は `<CR>` です。
 - `preselect = false`、`auto_insert = true` です。最初の候補は事前選択せず、候補選択中は選択候補を本文へ反映します。
@@ -59,6 +60,7 @@ nvim\install.bat
 
 ## LSP
 
+- C、C++、Lua、C# のファイルを開くと LSP と Mason を読み込みます。`:Mason` などの管理コマンドも直接実行できます。
 - Mason は `lua_ls` と `csharp_ls` を自動インストールします。
 - `mason-lspconfig.nvim` は `automatic_enable = false`。LSP は `nvim-lspconfig.lua` で `clangd`、`lua_ls`、`csharp_ls` を手動有効化しています。
 - `clangd` は `--background-index`、`--clang-tidy`、`--header-insertion=iwyu`、`--completion-style=detailed`、`--function-arg-placeholders`、`--fallback-style=llvm`、`--query-driver=**/cl.exe,**/cl.EXE,**/clang*.exe,**/clang*.EXE` を指定しています。
@@ -76,6 +78,7 @@ nvim\install.bat
 
 ## Telescope
 
+- Telescope は検索キーを押すか、`:Telescope` を実行したときに fzf 拡張と一緒に読み込みます。
 - 通常の編集画面では `<C-p>` で Git 管理ファイル検索を開きます。quickfix では上へ移動します。
 - Telescope の候補は Insert / Normal モードともに `<C-n>` で次へ、`<C-p>` で前へ移動します。
 - `<leader>f` は Git repository root 全体を live grep します。`autochdir` 有効時に、開いているファイルの子ディレクトリだけを検索しないためです。

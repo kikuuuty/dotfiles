@@ -2,7 +2,29 @@
 return {
   "saghen/blink.cmp",
   version = "1.*", -- prebuilt バイナリ利用推奨
-  dependencies = { "L3MON4D3/LuaSnip" },
+  event = { "InsertEnter", "CmdlineEnter" },
+  cmd = "BlinkCmp",
+  init = function()
+    -- 初回の LSP 接続に備え、Neovim 0.12 の既定値に blink.cmp v1 の追加分を登録する。
+    vim.lsp.config("*", {
+      capabilities = {
+        textDocument = {
+          completion = {
+            completionItem = {
+              resolveSupport = {
+                properties = { "documentation", "detail", "additionalTextEdits", "command", "data" },
+              },
+              insertTextModeSupport = { valueSet = { 1 } },
+            },
+            completionList = {
+              itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" },
+            },
+            insertTextMode = 1,
+          },
+        },
+      },
+    })
+  end,
   opts = {
     keymap = {
       preset = "none",

@@ -1,10 +1,21 @@
 return {
   "neovim/nvim-lspconfig",
-  event = { "BufReadPre", "BufNewFile" },
+  lazy = true,
+  init = function(plugin)
+    -- FileType を再実行せず、最初の対象バッファで読み込む。
+    vim.api.nvim_create_autocmd("FileType", {
+      pattern = { "c", "cpp", "lua", "cs" },
+      once = true,
+      callback = function()
+        require("lazy").load({ plugins = { plugin.name } })
+      end,
+    })
+  end,
   dependencies = {
-    "mason-org/mason.nvim",
     {
       "mason-org/mason-lspconfig.nvim",
+      dependencies = { "mason-org/mason.nvim" },
+      cmd = { "LspInstall", "LspUninstall" },
       opts = {
         ensure_installed = { "lua_ls", "csharp_ls" },
         automatic_enable = false, -- 手動で有効化する

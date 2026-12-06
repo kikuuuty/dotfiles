@@ -12,8 +12,7 @@ local function read_git(dir, args, callback)
   end
 end
 
-local function update_git_branch(event)
-  local buf = event.buf
+local function update_git_branch(buf)
   local name = vim.api.nvim_buf_get_name(buf)
   local dir = name == "" and vim.fs.normalize(vim.fn.getcwd(), { expand_env = false }) or vim.fs.dirname(name)
   if vim.b[buf].git_branch_dir ~= dir then
@@ -52,12 +51,9 @@ end
 
 return {
   "nvim-lualine/lualine.nvim",
+  event = "VeryLazy",
   dependencies = { "nvim-tree/nvim-web-devicons" },
   config = function()
-    vim.api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "FocusGained", "DirChanged" }, {
-      group = vim.api.nvim_create_augroup("dotfiles_git_branch", { clear = true }),
-      callback = update_git_branch,
-    })
     require("lualine").setup({
       options = {
         theme = "auto",
@@ -89,5 +85,24 @@ return {
         },
       },
     })
+
+    vim.api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "FocusGained", "DirChanged" }, {
+      group = vim.api.nvim_create_augroup("dotfiles_git_branch", { clear = true }),
+      callback = function(event)
+        update_git_branch(event.buf)
+      end,
+    })
+
+    -- 起動時の BufEnter が済んでいるウィンドウのブランチも取得する。
+    local initialized = {}
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local buf = vim.api.nvim_win_get_buf(win)
+      if not initialized[buf] then
+        initialized[buf] = true
+        vim.api.nvim_win_call(win, function()
+          update_git_branch(buf)
+        end)
+      end
+    end
   end,
 }

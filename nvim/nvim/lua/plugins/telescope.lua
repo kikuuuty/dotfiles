@@ -1,7 +1,8 @@
 return {
   {
     'nvim-telescope/telescope.nvim',
-    dependencies = { 'nvim-lua/plenary.nvim' },
+    cmd = "Telescope",
+    dependencies = { 'nvim-lua/plenary.nvim', 'nvim-telescope/telescope-fzf-native.nvim' },
     opts = {
       defaults = {
         mappings = {
@@ -81,12 +82,20 @@ return {
       --  vim.api.nvim_set_hl(0, "TelescopePreviewTitle", { bg = crust, fg = blue })
       --end
 
-      require('telescope').setup(opts)
+      local telescope = require('telescope')
+      telescope.setup(opts)
       --setup_highlights()
+
+      -- fzf のビルドが失敗した場合も Telescope 標準の sorter を使えるようにする。
+      local ok, err = pcall(telescope.load_extension, "fzf")
+      if not ok then
+        vim.notify("telescope-fzf-native: load_extension failed:\n" .. tostring(err), vim.log.levels.WARN)
+      end
     end,
   },
   {
     "nvim-telescope/telescope-fzf-native.nvim",
+    lazy = true,
     build = function()
       local plugin_dir = vim.fn.stdpath("data") .. "/lazy/telescope-fzf-native.nvim"
       local cmakelists = plugin_dir .. "/CMakeLists.txt"
@@ -151,13 +160,6 @@ return {
       end
       if vim.fn.filereadable(dll_path) == 0 then
         error("libfzf.dll not found at: " .. dll_path .. "\nBuild output:\n" .. out_build)
-      end
-    end,
-    config = function()
-      -- 初回ビルドが失敗しても Neovim 起動を止めないように
-      local ok, err = pcall(require("telescope").load_extension, "fzf")
-      if not ok then
-        vim.notify("telescope-fzf-native: load_extension failed:\n"..tostring(err), vim.log.levels.WARN)
       end
     end,
   },
