@@ -11,7 +11,7 @@ vim.opt.fileformat    = 'dos'                               -- 新規ファイ�
 vim.opt.autoread      = true                                -- 外部変更を自動読込
 vim.opt.backup        = false                               -- バックアップファイルを作らない
 vim.opt.swapfile      = false                               -- スワップファイルを作らない
-vim.opt.undofile      = false                               -- 永続アンドゥを無効化
+vim.opt.undofile      = true                                -- 永続アンドゥを有効化
 vim.opt.undodir       = vim.fn.stdpath('state') .. '/undo'  -- nvim-data/state/undo に保存
 vim.opt.confirm       = true                                -- 未保存時は保存確認
 
@@ -33,8 +33,8 @@ vim.opt.shiftwidth   = 4                                    -- 自動インデ�
 vim.opt.smarttab     = true                                 -- 行頭<Tab>でshiftwidthを使用
 vim.opt.backspace    = {'indent', 'eol', 'start'}           -- BSでインデント/改行/開始位置を削除
 vim.opt.nrformats:remove('octal')                           -- <C-A>/<C-X>で8進数を無効
-vim.opt.ambiwidth    = 'double'                             -- 全角不定幅文字を2桁扱い
-vim.opt.lazyredraw   = true                                 -- マクロ等で再描画を省略
+vim.opt.ambiwidth    = 'single'                             -- 曖昧幅文字を1セルとして扱う
+vim.opt.lazyredraw   = false                                -- マクロ等の実行中も再描画する
 
 -- =====================================
 -- 4) 検索
@@ -67,9 +67,12 @@ vim.opt.splitright    = false                               -- 垂直分割は�
 vim.opt.splitbelow    = false                               -- 水平分割は上に開く
 vim.opt.signcolumn    = 'yes'                               -- サインカラム固定
 vim.opt.termguicolors = true                                -- 24bitカラー
+vim.opt.arabicshape   = true                                -- アラビア文字の字形を整える
+vim.opt.emoji         = true                                -- 絵文字を全角として扱う
 vim.opt.scrolloff     = 5                                   -- 上下の余白
 vim.opt.sidescrolloff = 8                                   -- 左右の余白
 vim.opt.pumheight     = 15                                  -- 補完メニュー最大行数
+vim.opt.pumblend      = 0                                   -- 補完メニューを透過しない
 vim.opt.showtabline   = 0                                   -- タブラインを表示しない
 --vim.opt.clipboard  = 'unnamedplus'                          -- OSクリップボード共有
 
@@ -82,8 +85,8 @@ vim.cmd('filetype plugin on')                               -- filetype検出/�
 -- =====================================
 -- 7) マウス
 -- =====================================
-vim.opt.mouse      = 'a'                                    -- 全モードでマウス
-vim.opt.mousefocus = false                                  -- マウス移動でフォーカス移動しない
+vim.opt.mouse           = 'a'                               -- 全モードでマウス
+vim.opt.mousemoveevent  = false                             -- マウス移動を入力イベントにしない
 
 -- =====================================
 -- 8) 書式/コメントの自動調整
@@ -125,3 +128,12 @@ vim.opt.completeopt = {'menu', 'menuone', 'noselect'}       -- 補完ポップ�
 vim.opt.foldenable     = true                               -- 折り畳みを有効化
 vim.opt.foldlevel      = 99                                 -- 現在のウィンドウを全展開状態に
 vim.opt.foldlevelstart = 99                                 -- 新規ウィンドウも全展開状態で開く
+
+-- =====================================
+-- 12) GUIフロントエンド向けオプション
+-- =====================================
+vim.opt.guifont     = "Cascadia Mono:h11"                   -- 英数字
+vim.opt.guifontwide = "BIZ UDGothic"                        -- 全角文字
+vim.opt.linespace   = 0                                     -- 行間
+vim.opt.mousehide   = true                                  -- 入力中はマウスポインターを隠す
+vim.opt.mousefocus  = false                                 -- マウス移動でフォーカス移動しない

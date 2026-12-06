@@ -31,11 +31,10 @@ nvim\install.bat
 
 ## 構成
 
-- `nvim/nvim/init.lua`: エントリポイント。`config.options`、`config.lazy`、`config.keymaps` を読み込み、Neovide の時だけ `config.neovide_config` を読み込みます。
-- `nvim/nvim/lua/config/options.lua`: Windows/Japanese 前提の基本オプション。UTF-8、DOS 改行、BOM、`autochdir` などを設定します。
+- `nvim/nvim/init.lua`: エントリポイント。`config.options`、`config.lazy`、`config.keymaps` を読み込みます。
+- `nvim/nvim/lua/config/options.lua`: Windows/Japanese 前提の基本オプション。UTF-8、DOS 改行、BOM、`autochdir`、永続アンドゥなどを設定します。
 - `nvim/nvim/lua/config/lazy.lua`: lazy.nvim の bootstrap と plugin 読み込み設定。
 - `nvim/nvim/lua/config/keymaps.lua`: window 移動、検索移動、LuaSnip、Diagnostic、LSP、Telescope、Visual sort の keymap。
-- `nvim/nvim/lua/config/neovide_config.lua`: Neovide 専用の表示・入力設定。
 - `nvim/nvim/lua/plugins/*.lua`: lazy.nvim で読み込む plugin 設定。
 - `nvim/nvim/after/ftplugin/lua.lua`: Lua ファイルだけ indent 幅を 2 にします。
 - `nvim/nvim/after/ftplugin/cpp.lua`: C++ で標準 `cindent` と `cinoptions` を設定し、`[[nodiscard]]` や `template <...>` の直後だけインデントを補正します。
@@ -45,7 +44,7 @@ nvim\install.bat
 - colorscheme は `catppuccin-macchiato` です。colorscheme 側の italic は無効化しています。
 - statusline は `lualine.nvim` です。起動後の `VeryLazy` でアイコンの依存プラグインと一緒に読み込み、filename、Git branch、diff、diagnostics、LSP status、encoding、fileformat、location、progress を表示します。
 - Git ブランチはファイルのディレクトリ（無名バッファでは作業ディレクトリ）を基準に非同期で取得します。detached HEAD は `detached@短縮SHA`、Git 管理外は `untracked` と表示します。
-- Neovide の時だけ `neovide_config.lua` を読み込みます。既定フォントは `FiraMono Nerd Font Mono:h12` です。
+- GUI 向けのフォントと行間は `config.options` で設定します。フォントには `Cascadia Mono:h11` と全角用の `BIZ UDGothic` を指定しています。
 
 ## 補完
 

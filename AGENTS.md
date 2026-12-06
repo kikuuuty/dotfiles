@@ -7,7 +7,7 @@
 - 各サブディレクトリの README (`nvim/README.md`、`vim/README.md`、`git/README.md`) に現在の運用メモがある。設定変更時は必要なら README も更新する。
 
 ## Neovim 設定
-- エントリポイントは `nvim/nvim/init.lua`。`config.options`、`config.lazy`、`config.keymaps` を読み込み、`vim.g.neovide` がある場合だけ `config.neovide_config` を読む。
+- エントリポイントは `nvim/nvim/init.lua`。`config.options`、`config.lazy`、`config.keymaps` を読み込む。GUI 共通のオプションは `config.options` に置く。
 - プラグイン定義は `nvim/nvim/lua/plugins/*.lua`。`nvim/nvim/lua/config/lazy.lua` から lazy.nvim 経由で読み込まれる。
 - `lazy-lock.json` は `.gitignore` で無視されており、現状は追跡対象ではない。プラグイン lockfile を追加する場合は明示的な意図を確認する。
 - README と設定上の Windows 前提ツールは Git、Neovim、LLVM/Clang/clangd、CMake、ripgrep、fd、任意で Ninja。Treesitter parser 更新には `tree-sitter-cli` も必要。

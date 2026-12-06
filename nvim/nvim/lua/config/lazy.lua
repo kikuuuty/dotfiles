@@ -33,27 +33,3 @@ require("lazy").setup({
     notify = false,
   },
 })
-
-
-local function lazy_log()
-  -- ログファイルの場所（Windows なら %LOCALAPPDATA%/nvim-data/lazy-load.log になる）
-  local log_file = vim.fn.stdpath("state") .. "/lazy-load.log"
-
-  -- セッションヘッダを書いておく
-  pcall(vim.fn.writefile, {
-    ("=== Lazy load session %s ==="):format(os.date("%Y-%m-%d %H:%M:%S")),
-  }, log_file, "a")
-
-  -- lazy.nvim がプラグインをロードしたときに飛ぶ User イベントをフック
-  vim.api.nvim_create_autocmd("User", {
-    pattern = "LazyLoad",  -- docs に載っている公式イベント名
-    callback = function(ev)
-      -- ev.data にプラグイン名が入る（公式 docs に明記）:contentReference[oaicite:1]{index=1}
-      local name = ev.data or "<?>"
-      local line = ("%s  Loaded: %s"):format(os.date("%H:%M:%S"), name)
-      pcall(vim.fn.writefile, { line }, log_file, "a")
-    end,
-  })
-end
-
---lazy_log()
