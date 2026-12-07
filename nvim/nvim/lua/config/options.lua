@@ -132,8 +132,7 @@ vim.opt.foldlevelstart = 99                                 -- 新規ウィン�
 -- =====================================
 -- 12) GUIフロントエンド向けオプション
 -- =====================================
-vim.opt.guifont     = "Cascadia Mono:h11"                   -- 英数字
-vim.opt.guifontwide = "BIZ UDGothic"                        -- 全角文字
+vim.opt.guifont     = "Cascadia Mono,Yu Gothic:h11"         -- 英数字
 vim.opt.linespace   = 0                                     -- 行間
 vim.opt.mousehide   = true                                  -- 入力中はマウスポインターを隠す
 vim.opt.mousefocus  = false                                 -- マウス移動でフォーカス移動しない
