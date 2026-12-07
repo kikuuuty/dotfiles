@@ -15,7 +15,7 @@
 - nvim-treesitter は `main` を使い、parser のインストール対象は `c`、`cpp`、`c_sharp`（filetype は `cs`）、`lua`、`python`、`json` の6言語。Treesitter の indentexpr は Lua、Python、JSON に設定する。C/C++ は標準 `cindent` と既存の C++ 用補正、C# は標準の `GetCSIndent` を維持する。
 - Telescope grep 系 keymap は `autochdir` 対策で Git repository root を `cwd` に指定している。`<leader>g` はカーソル下、`<leader>gy` は yank、`<leader>g*` は clipboard を grep する。`path_display` は `filename.ext (path/to/parent/)` 形式で括弧内を薄く表示する。
 - `telescope-fzf-native.nvim` には Windows 用の独自 build 関数がある。古い `cmake_minimum_required` を補正し、`libfzf.dll` を期待位置へ移すため、安易に単純化しない。
-- 補完は `blink.cmp` と LuaSnip。`config/keymaps.lua` は lazy setup 後に `luasnip` と `telescope.builtin` を require するため、起動時に使えなくする変更は keymaps も合わせて直す。
+- 補完は `blink.cmp` と LuaSnip。Telescope と LuaSnip のキーマップは対応する plugin spec の `init` で登録し、キーマップのコールバック内で本体を `require` する。
 
 ## 検証
 - リポジトリ全体の自動テストはない。Neovim Lua を変更したら、repo root から `nvim --headless -u nvim/nvim/init.lua "+qa"` で smoke load する。新規環境では plugin bootstrap や native build が走ることがある。

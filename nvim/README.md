@@ -34,8 +34,8 @@ nvim\install.bat
 - `nvim/nvim/init.lua`: エントリポイント。`config.options`、`config.lazy`、`config.keymaps` を読み込みます。
 - `nvim/nvim/lua/config/options.lua`: Windows/Japanese 前提の基本オプション。UTF-8、DOS 改行、BOM、`autochdir`、永続アンドゥなどを設定します。
 - `nvim/nvim/lua/config/lazy.lua`: lazy.nvim の bootstrap と plugin 読み込み設定。
-- `nvim/nvim/lua/config/keymaps.lua`: window 移動、検索移動、LuaSnip、Diagnostic、LSP、Telescope、Visual sort の keymap。
-- `nvim/nvim/lua/plugins/*.lua`: lazy.nvim で読み込む plugin 設定。
+- `nvim/nvim/lua/config/keymaps.lua`: ウィンドウ移動、検索移動、Diagnostic、LSP、Visual sort など Neovim 標準機能のキーマップ。
+- `nvim/nvim/lua/plugins/*.lua`: lazy.nvim で読み込む plugin 設定。Telescope と LuaSnip のキーマップはそれぞれの spec の `init` で登録し、プラグイン本体は従来どおり遅延読み込みします。
 - `nvim/nvim/after/ftplugin/lua.lua`: Lua ファイルだけ indent 幅を 2 にします。
 - `nvim/nvim/after/ftplugin/cpp.lua`: C++ で標準 `cindent` と `cinoptions` を設定し、`[[nodiscard]]` や `template <...>` の直後だけインデントを補正します。
 

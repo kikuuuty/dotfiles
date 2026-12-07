@@ -1,7 +1,69 @@
+local function set_keymaps()
+  local keymap = vim.keymap.set
+
+  -- git リポジトリのルートディレクトリを取得する
+  local function get_root()
+    local git_root = vim.fn.systemlist("git rev-parse --show-toplevel")[1]
+    if vim.v.shell_error == 0 then
+      return git_root
+    end
+    return vim.loop.cwd()
+  end
+
+  local function telescope_picker(name)
+    return function()
+      require('telescope.builtin')[name]()
+    end
+  end
+
+  local function grep_word(search)
+    require('telescope.builtin').grep_string({
+      cwd = get_root(),
+      search = search,
+      additional_args = { "--word-regexp" },
+    })
+  end
+
+  local function grep_yank_text()
+    local text = vim.fn.getreg('"'):gsub('\r\n', '\n'):gsub('\n+$', '')
+    if text ~= '' then
+      grep_word(text)
+    end
+  end
+
+  local function grep_clipboard_text()
+    local text = vim.fn.getreg('+'):gsub('\r\n', '\n'):gsub('\n+$', '')
+    if text ~= '' then
+      grep_word(text)
+    end
+  end
+
+  keymap("n", "<C-p>", telescope_picker("git_files"), { desc = "Telescope: Git管理ファイルを検索" })
+  keymap("n", "<leader>b", telescope_picker("buffers"), { desc = "Telescope: バッファ一覧を表示" })
+  keymap("n", "<leader>o", telescope_picker("oldfiles"), { desc = "Telescope: 最近開いたファイルを検索" })
+  keymap("n", "<leader>f", function()
+    require('telescope.builtin').live_grep({ cwd = get_root() })
+  end, { desc = "Telescope: リポジトリ内をgrep検索" })
+  keymap("n", "<leader>g", function() grep_word(vim.fn.expand("<cword>")) end, { desc = "Telescope: カーソル下の単語をgrep検索" })
+  keymap("n", "<leader>gy", grep_yank_text, { desc = "Telescope: yank内容をgrep検索" })
+  keymap("n", "<leader>g*", grep_clipboard_text, { desc = "Telescope: クリップボード内容をgrep検索" })
+  keymap("n", "<leader>/", telescope_picker("current_buffer_fuzzy_find"), { desc = "Telescope: 現在バッファ内を検索" })
+  keymap("n", "<leader>gd", telescope_picker("lsp_definitions"), { desc = "Telescope: 定義へ移動" })
+  keymap("n", "<leader>gr", telescope_picker("lsp_references"), { desc = "Telescope: 参照一覧を表示" })
+  keymap("n", "<leader>gt", telescope_picker("lsp_type_definitions"), { desc = "Telescope: 型定義へ移動" })
+  keymap("n", "<leader>gi", telescope_picker("lsp_implementations"), { desc = "Telescope: 実装へ移動" })
+  keymap("n", "<leader>gI", telescope_picker("lsp_incoming_calls"), { desc = "Telescope: 呼び出し元一覧を表示" })
+  keymap("n", "<leader>go", telescope_picker("lsp_outgoing_calls"), { desc = "Telescope: 呼び出し先一覧を表示" })
+  keymap("n", "<leader>q", telescope_picker("diagnostics"), { desc = "Telescope: 診断一覧を表示" })
+  keymap("n", "<leader>h", telescope_picker("help_tags"), { desc = "Telescope: ヘルプを検索" })
+  keymap("n", "<leader>k", telescope_picker("keymaps"), { desc = "Telescope: キーマップ一覧を表示" })
+end
+
 return {
   {
     'nvim-telescope/telescope.nvim',
     cmd = "Telescope",
+    init = set_keymaps,
     dependencies = { 'nvim-lua/plenary.nvim', 'nvim-telescope/telescope-fzf-native.nvim' },
     opts = {
       defaults = {
