@@ -18,15 +18,18 @@ local function list_options(width, height)
   }
 end
 
-local function git_files()
+local function file_options(root)
   local opts = list_options(0.75, 0.60)
   -- 検索・ソートには元のパスを使い、表示だけを組み替える。
   opts.path_display = function(_, path)
+    if root then
+      path = vim.fs.relpath(root, path) or vim.fn.fnamemodify(path, ":~")
+    end
     local file = filename_column(path, 30)
     local display = file .. directory_column(path)
     return display, { { { #file, #display }, "Comment" } }
   end
-  require("telescope.builtin").git_files(opts)
+  return opts
 end
 
 local function buffer_options(root)
@@ -142,11 +145,18 @@ local function set_keymaps()
     end
   end
 
-  keymap("n", "<C-p>", git_files, { desc = "Telescope: Git管理ファイルを検索" })
+  keymap("n", "<C-p>", function()
+    require("telescope.builtin").git_files(file_options())
+  end, { desc = "Telescope: Git管理ファイルを検索" })
   keymap("n", "<leader>b", function()
     require("telescope.builtin").buffers(buffer_options(get_root()))
   end, { desc = "Telescope: バッファ一覧を表示" })
-  keymap("n", "<leader>o", telescope_picker("oldfiles"), { desc = "Telescope: 最近開いたファイルを検索" })
+  keymap("n", "<leader>o", function()
+    -- cwd を指定すると別のリポジトリの履歴が消えるため、ルートは表示にのみ使う。
+    local opts = file_options(get_root())
+    opts.prompt_title = "Recent Files"
+    require("telescope.builtin").oldfiles(opts)
+  end, { desc = "Telescope: 最近開いたファイルを検索" })
   keymap("n", "<leader>f", function()
     require('telescope.builtin').live_grep(grep_options(get_root()))
   end, { desc = "Telescope: リポジトリ内をgrep検索" })
