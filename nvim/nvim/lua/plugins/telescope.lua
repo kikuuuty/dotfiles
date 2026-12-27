@@ -292,6 +292,10 @@ local function set_keymaps()
   end
 
   keymap("n", "<C-p>", function()
+    if not vim.fs.root(vim.fn.getcwd(), ".git") then
+      vim.notify("現在の作業ディレクトリは Git 管理外です")
+      return
+    end
     require("telescope.builtin").git_files(file_options())
   end, { desc = "Telescope: Git管理ファイルを検索" })
   keymap("n", "<leader>b", function()
