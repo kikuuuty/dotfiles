@@ -433,14 +433,6 @@ return {
         end,
 
         sorting_strategy = "ascending",
-        --find_command = {
-        --    "fd",
-        --    "--type", "f",
-        --    --"--hidden", -- 隠しファイル/ディレクトリも含める
-        --    "--follow", -- シンボリックリンクを辿る
-        --    "--strip-cwd-prefix",
-        --    "--exclude", ".git",
-        --},
         file_ignore_patterns = {
         },
       },

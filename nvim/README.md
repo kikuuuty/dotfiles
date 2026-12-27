@@ -12,12 +12,11 @@
 | tree-sitter CLI | `winget install -e --id tree-sitter.tree-sitter-cli` |
 | .NET 10 SDK (C# LSP 用) | `winget install -e --id Microsoft.DotNet.SDK.10` |
 | CMake | `winget install -e --id Kitware.CMake` |
-| ripgrep | `winget install -e --id BurntSushi.ripgrep` |
-| fd | `winget install -e --id sharkdp.fd` |
-| Ninja (任意) | `winget install -e --id Ninja-build.Ninja` |
-| Neovide (任意) | `winget install -e --id Neovide.Neovide` |
+| ripgrep | `winget install -e --id BurntSushi.ripgrep.MSVC` |
 
-Treesitter には Neovim 0.12 以降を使います。parser のビルドには `tree-sitter` CLI 0.26.1 以降、`tar`、`curl`、C compiler が必要です。C/C++ LSP と native plugin build のため、`clangd` と `cmake` も PATH から使える状態にしてください。Neovide や lualine のアイコン表示には Nerd Font があると見やすくなります。
+Treesitter には Neovim 0.12 以降を使います。parser のビルドには `tree-sitter` CLI 0.26.1 以降、`tar`、`curl`、C compiler が必要です。C/C++ LSP と native plugin build のため、`clangd` と `cmake` も PATH から使える状態にしてください。lualine のアイコン表示には Nerd Font があると見やすくなります。
+
+`telescope-fzf-native.nvim` を MSVC でビルドするには、Visual Studio Build Tools の「C++ によるデスクトップ開発」（MSVC、Windows SDK）をインストールします。Visual Studio に同じワークロードが入っていれば、Build Tools の追加は不要です。
 
 ## インストール
 
@@ -37,14 +36,14 @@ nvim\install.bat
 - `nvim/nvim/lua/config/keymaps.lua`: ウィンドウ移動、検索移動、Diagnostic、LSP、Visual sort など Neovim 標準機能のキーマップ。
 - `nvim/nvim/lua/plugins/*.lua`: lazy.nvim で読み込む plugin 設定。Telescope と LuaSnip のキーマップはそれぞれの spec の `init` で登録し、プラグイン本体は従来どおり遅延読み込みします。
 - `nvim/nvim/after/ftplugin/lua.lua`: Lua ファイルだけ indent 幅を 2 にします。
-- `nvim/nvim/after/ftplugin/cpp.lua`: C++ で標準 `cindent` と `cinoptions` を設定し、`[[nodiscard]]` や `template <...>` の直後だけインデントを補正します。
+- `nvim/nvim/after/ftplugin/cpp.lua`: C++ で標準 `cindent` と `cinoptions` を設定し、`[[nodiscard]]` などの属性や `template <...>` の直後、指定初期化子、コンストラクタの初期化リストと本体、ラムダ式のインデントを補正します。
 
 ## UI
 
 - colorscheme は `catppuccin-macchiato` です。colorscheme 側の italic は無効化しています。
 - statusline は `lualine.nvim` です。起動後の `VeryLazy` でアイコンの依存プラグインと一緒に読み込み、filename、Git branch、diff、diagnostics、LSP status、encoding、fileformat、location、progress を表示します。
 - Git ブランチはファイルのディレクトリ（無名バッファでは作業ディレクトリ）を基準に非同期で取得します。detached HEAD は `detached@短縮SHA`、Git 管理外は `untracked` と表示します。
-- GUI 向けのフォントと行間は `config.options` で設定します。フォントには `Cascadia Mono:h11` と全角用の `BIZ UDGothic` を指定しています。
+- GUI 向けのフォントと行間は `config.options` で設定します。`guifont` には `Cascadia Mono,Yu Gothic:h11` を指定しています。
 
 ## 補完
 
@@ -88,7 +87,7 @@ nvim\install.bat
 - 両モードで `<C-d>` / `<C-u>` は選択を半ページ下 / 上に移動し、先頭・末尾で止まります。全候補が1画面に収まるときは一覧を固定します。`<PageDown>` / `<PageUp>` はプレビューを半ページ下 / 上にスクロールします。
 - `<leader>f` は Git repository root 全体を live grep します。`autochdir` 有効時に、開いているファイルの子ディレクトリだけを検索しないためです。
 - `<leader>g` はカーソル下の単語を repository root 全体で grep します。
-- `<leader>gy` は yank したテキストを grep します。
+- `<leader>gy` は無名レジスタ（`"`）の内容を grep します。yank 後に削除や変更をすると、その内容が検索対象になります。
 - `<leader>g*` はクリップボードのテキストを grep します。
 - `<leader>/` は現在のバッファを fuzzy 検索します。一覧には行番号と行頭の空白を除いたコードだけを表示します。
 - `<leader>b` はプレビューなしでバッファを最近使った順に表示します。直前のバッファがあれば最初に選択され、Enter で戻れます。
@@ -108,7 +107,7 @@ nvim\install.bat
 - `<C-p>` は通常の編集画面で Git 管理ファイル検索を開き、Telescope と quickfix では前の候補に移動します。
 - `<leader>f`: repository 全体を live grep。
 - `<leader>g`: カーソル下の単語を repository 全体で grep。
-- `<leader>gy`: yank したテキストを grep。
+- `<leader>gy`: 無名レジスタの内容を grep。
 - `<leader>g*`: クリップボードのテキストを grep。
 - `<leader>/`: 現在 buffer 内を fuzzy 検索。
 - `<leader>b`: buffer 一覧。
