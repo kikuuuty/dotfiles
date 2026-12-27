@@ -165,6 +165,27 @@ local function set_keymaps()
   keymap("n", "<leader>k", telescope_picker("keymaps"), { desc = "Telescope: キーマップ一覧を表示" })
 end
 
+local function selection_status(picker)
+  -- Telescope は候補の移動だけでは表示を更新しないため、各 picker に一度だけ追加する。
+  if not rawget(picker, "set_selection") then
+    local set_selection = picker.set_selection
+    function picker:set_selection(row)
+      set_selection(self, row)
+      self:get_status_updater(self.prompt_win, self.prompt_bufnr)()
+    end
+  end
+
+  local count = picker.manager and picker.manager:num_results() or 0
+  local index = picker:get_index(picker:get_selection_row())
+  local text = string.format("%d / %d", math.min(index, count), count)
+  -- 長い検索文字列にカウンターが重ならないようにする。
+  local prompt = vim.api.nvim_buf_get_lines(picker.prompt_bufnr, 0, 1, false)[1] or ""
+  if vim.fn.strdisplaywidth(prompt) + #text >= vim.api.nvim_win_get_width(picker.prompt_win) then
+    return ""
+  end
+  return text
+end
+
 -- 標準の results_scrolling_* は Normal モードでスクロール量が v:count として再適用される。
 local function move_half_page(direction)
   return function(prompt_bufnr)
@@ -204,6 +225,7 @@ return {
     dependencies = { 'nvim-lua/plenary.nvim', 'nvim-telescope/telescope-fzf-native.nvim' },
     opts = {
       defaults = {
+        get_status_text = selection_status,
         mappings = {
           i = scroll_mappings,
           n = vim.tbl_extend("force", scroll_mappings, {
