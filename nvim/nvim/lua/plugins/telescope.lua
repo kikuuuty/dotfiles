@@ -32,6 +32,58 @@ local function file_options(root)
   return opts
 end
 
+local function keymap_options()
+  local opts = list_options(0.75, 0.60)
+  opts.show_plug = false
+  local make_entry = require("telescope.make_entry").gen_from_keymaps(opts)
+  local strings = require("plenary.strings")
+  local key_width, category_width = 16, 14
+  local columns = require("telescope.pickers.entry_display").create({
+    separator = "",
+    items = { {}, {}, { width = key_width }, {}, {}, {} },
+  })
+  local modes = {
+    n = { "N", "Function" },
+    i = { "I", "String" },
+    x = { "V", "Keyword" },
+    v = { "V", "Keyword" },
+    c = { "C", "DiagnosticWarn" },
+  }
+
+  opts.entry_maker = function(mapping)
+    local entry = make_entry(mapping)
+    -- Enter で実行する元のキーは entry.value.lhs に残す。
+    local key = entry.lhs:gsub("^<Space>", "<leader>")
+    local mode = modes[entry.mode] or { entry.mode:upper(), "Normal" }
+    local category, description
+    if mapping.desc then
+      category, description = entry.desc:match("^([%w_.-]+):%s+(.+)$")
+    end
+    -- 通常キーから <Plug> を呼ぶ場合は、その機能名を残す。
+    description = description or entry.desc:match("^<Plug>%((.+)%)$") or entry.desc
+    entry.ordinal = table.concat({ mode[1], key, description, category or "" }, " ")
+    entry.display = function(_, picker)
+      local text = description
+      if category then
+        -- 選択記号・モードと属性・区切り・カテゴリ前の空白を除いた残りを説明に使う。
+        local fixed = vim.fn.strdisplaywidth(picker.selection_caret) + 3 + key_width + 3 + 2 + category_width
+        local width = math.max(8, vim.api.nvim_win_get_width(picker.results_win) - fixed)
+        text = strings.align_str(strings.truncate(text, width), width)
+      end
+      return columns({
+        mode,
+        { mapping.buffer ~= 0 and "@ " or "  ", "Comment" },
+        { key, "Bold" },
+        { " │ ", "Comment" },
+        text,
+        { category and "  " .. category or "", "Comment" },
+      })
+    end
+    return entry
+  end
+  return opts
+end
+
 local function buffer_options(root)
   -- picker に cwd を指定するとリポジトリ外のバッファが除外されるため、表示にのみ使う。
   local make_entry = require("telescope.make_entry").gen_from_buffer({})
@@ -211,12 +263,6 @@ local function set_keymaps()
     return vim.loop.cwd()
   end
 
-  local function telescope_picker(name)
-    return function()
-      require('telescope.builtin')[name]()
-    end
-  end
-
   local function location_picker(name)
     return function()
       local opts = location_options(name, get_root())
@@ -269,8 +315,12 @@ local function set_keymaps()
   keymap("n", "<leader>gI", location_picker("lsp_incoming_calls"), { desc = "Telescope: 呼び出し元一覧を表示" })
   keymap("n", "<leader>go", location_picker("lsp_outgoing_calls"), { desc = "Telescope: 呼び出し先一覧を表示" })
   keymap("n", "<leader>q", location_picker("diagnostics"), { desc = "Telescope: 診断一覧を表示" })
-  keymap("n", "<leader>h", telescope_picker("help_tags"), { desc = "Telescope: ヘルプを検索" })
-  keymap("n", "<leader>k", telescope_picker("keymaps"), { desc = "Telescope: キーマップ一覧を表示" })
+  keymap("n", "<leader>h", function()
+    require("telescope.builtin").help_tags()
+  end, { desc = "Telescope: ヘルプを検索" })
+  keymap("n", "<leader>k", function()
+    require("telescope.builtin").keymaps(keymap_options())
+  end, { desc = "Telescope: キーマップ一覧を表示" })
 end
 
 local function selection_status(picker)
