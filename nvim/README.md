@@ -79,15 +79,21 @@ nvim\install.bat
 
 - Telescope は検索キーを押すか、`:Telescope` を実行したときに fzf 拡張と一緒に読み込みます。
 - 通常の編集画面では `<C-p>` で Git 管理ファイル検索を開きます。quickfix では上へ移動します。
+  - 画面中央（幅 75%、高さ 60%）にプレビューなしで、アイコン、ファイル名（30 桁、長い場合は中央を省略）、薄い色のディレクトリを表示します。検索と並び順には省略前のパスを使います。
+- Git 管理ファイル検索、バッファ一覧、grep の入力欄は下部にあります。
 - Telescope の候補は Insert / Normal モードともに `<C-n>` で次へ、`<C-p>` で前へ移動します。
+- 両モードで `<C-d>` / `<C-u>` は選択を半ページ下 / 上に移動し、先頭・末尾で止まります。全候補が1画面に収まるときは一覧を固定します。`<PageDown>` / `<PageUp>` はプレビューを半ページ下 / 上にスクロールします。
 - `<leader>f` は Git repository root 全体を live grep します。`autochdir` 有効時に、開いているファイルの子ディレクトリだけを検索しないためです。
 - `<leader>g` はカーソル下の単語を repository root 全体で grep します。
 - `<leader>gy` は yank したテキストを grep します。
 - `<leader>g*` はクリップボードのテキストを grep します。
 - `<leader>/` は現在 buffer 内を fuzzy 検索します。
-- `<leader>b`、`<leader>o`、`<leader>q`、`<leader>h`、`<leader>k` は buffer、recent file、diagnostic、help、keymap の一覧です。
+- `<leader>b` はプレビューなしでバッファを最近使った順に表示します。直前のバッファがあれば最初に選択され、Enter で戻れます。
+  - `●` は現在、`○` は直前、`+` は未保存、`=` は読み取り専用です。ファイル名の右に Git ルートからの相対ディレクトリを表示し、リポジトリ外のバッファも一覧に残します。
+- `<leader>o`、`<leader>q`、`<leader>h`、`<leader>k` は recent file、diagnostic、help、keymap の一覧です。
 - `<leader>gd`、`<leader>gr`、`<leader>gt`、`<leader>gi`、`<leader>gI`、`<leader>go` は Telescope 経由の LSP 一覧です。
-- `path_display` は `filename.ext (path/to/parent/)` 形式で表示し、括弧内を薄く表示します。
+- 上記の grep 4 種類では、ファイル名（24 桁、長い場合は中央を省略）、行番号（5 桁右揃え）、行頭の空白を除いたコードを表示します。選択中のファイルの相対パスはプレビューのタイトルで確認できます。
+- その他の一覧では標準の `path_display` 設定で `filename.ext (path/to/parent/)` 形式にし、括弧内を薄く表示します。
 - `telescope-fzf-native.nvim` は smart case の fuzzy sorter として使います。
 - `telescope-fzf-native.nvim` は Windows 用の独自 build 関数を持ち、CMake configure/build 後に `libfzf.dll` を期待位置へ移します。
 

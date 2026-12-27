@@ -1,9 +1,117 @@
+local function filename_column(path, width)
+  local strings = require("plenary.strings")
+  local name = vim.fs.basename(path)
+  return strings.align_str(strings.truncate(name, width, "…", 0), width)
+end
+
+local function directory_column(path)
+  local parent = path:sub(1, #path - #vim.fs.basename(path))
+  return " │ " .. parent:gsub("/", "\\")
+end
+
+local function list_options(width, height)
+  return {
+    previewer = false,
+    layout_strategy = "center",
+    layout_config = { width = width, height = height, prompt_position = "bottom" },
+    results_title = false,
+  }
+end
+
+local function git_files()
+  local opts = list_options(0.75, 0.60)
+  -- 検索・ソートには元のパスを使い、表示だけを組み替える。
+  opts.path_display = function(_, path)
+    local file = filename_column(path, 30)
+    local display = file .. directory_column(path)
+    return display, { { { #file, #display }, "Comment" } }
+  end
+  require("telescope.builtin").git_files(opts)
+end
+
+local function buffer_options(root)
+  -- picker に cwd を指定するとリポジトリ外のバッファが除外されるため、表示にのみ使う。
+  local make_entry = require("telescope.make_entry").gen_from_buffer({})
+  local columns = require("telescope.pickers.entry_display").create({
+    separator = "",
+    items = { {}, {}, {}, {}, {} },
+  })
+  local flags = {
+    ["%"] = { "●", "DiagnosticInfo" },
+    ["#"] = { "○", "Comment" },
+  }
+
+  return vim.tbl_extend("force", list_options(90, 18), {
+    sort_mru = true,
+    sort_lastused = true,
+    selection_strategy = "closest",
+    entry_maker = function(item)
+      local entry = make_entry(item)
+      -- Windows では Git とバッファ名でパス区切りが混在することがある。
+      local relative = entry.path and vim.fs.relpath(root, entry.path)
+      local name = (relative or entry.filename):gsub("/", "\\")
+      entry.ordinal = name
+      local changed = item.info.changed == 1
+      local readonly = vim.bo[item.bufnr].readonly
+      entry.display = function()
+        return columns({
+          flags[item.flag] or " ",
+          changed and { "+", "DiagnosticWarn" } or " ",
+          readonly and { "=", "DiagnosticError" } or " ",
+          " " .. filename_column(name, 24),
+          { directory_column(name), "Comment" },
+        })
+      end
+      return entry
+    end,
+  })
+end
+
+local function grep_options(cwd, search)
+  local opts = { cwd = cwd, search = search }
+  if search then
+    opts.additional_args = { "--word-regexp" }
+    -- grep_string は空文字のときだけ列番号のない反転検索になる。
+    opts.__inverted = search == ""
+  end
+
+  local make_entry = require("telescope.make_entry").gen_from_vimgrep(opts)
+  local function display(entry)
+    local file = filename_column(entry.filename, 24)
+    local prefix = string.format("%s %5d │ ", file, entry.lnum)
+    local code = entry.text:gsub("^%s+", "")
+    local highlights = { { { #file, #prefix }, "Comment" } }
+
+    -- Find Word の入力欄は絞り込み用なので、元の検索語は rg の列位置で強調する。
+    if search and entry.col then
+      local start = #prefix + entry.col - 1 - (#entry.text - #code)
+      local first, last = math.max(#prefix, start), start + #search
+      if first < last then
+        table.insert(highlights, { { first, last }, "TelescopeMatching" })
+      end
+    end
+    return prefix .. code, highlights
+  end
+
+  -- 表示だけを変え、ジャンプや quickfix には元のパス・行・列を渡す。
+  opts.entry_maker = function(line)
+    local entry = make_entry(line)
+    entry.display = display
+    return entry
+  end
+  opts.previewer = require("telescope.config").values.grep_previewer(opts)
+  opts.previewer.title = function(_, entry)
+    return entry and entry.filename or "Grep Preview"
+  end
+  return opts
+end
+
 local function set_keymaps()
   local keymap = vim.keymap.set
 
   -- git リポジトリのルートディレクトリを取得する
   local function get_root()
-    local git_root = vim.fn.systemlist("git rev-parse --show-toplevel")[1]
+    local git_root = vim.fn.systemlist({ "git", "rev-parse", "--show-toplevel" })[1]
     if vim.v.shell_error == 0 then
       return git_root
     end
@@ -17,11 +125,7 @@ local function set_keymaps()
   end
 
   local function grep_word(search)
-    require('telescope.builtin').grep_string({
-      cwd = get_root(),
-      search = search,
-      additional_args = { "--word-regexp" },
-    })
+    require('telescope.builtin').grep_string(grep_options(get_root(), search))
   end
 
   local function grep_yank_text()
@@ -38,11 +142,13 @@ local function set_keymaps()
     end
   end
 
-  keymap("n", "<C-p>", telescope_picker("git_files"), { desc = "Telescope: Git管理ファイルを検索" })
-  keymap("n", "<leader>b", telescope_picker("buffers"), { desc = "Telescope: バッファ一覧を表示" })
+  keymap("n", "<C-p>", git_files, { desc = "Telescope: Git管理ファイルを検索" })
+  keymap("n", "<leader>b", function()
+    require("telescope.builtin").buffers(buffer_options(get_root()))
+  end, { desc = "Telescope: バッファ一覧を表示" })
   keymap("n", "<leader>o", telescope_picker("oldfiles"), { desc = "Telescope: 最近開いたファイルを検索" })
   keymap("n", "<leader>f", function()
-    require('telescope.builtin').live_grep({ cwd = get_root() })
+    require('telescope.builtin').live_grep(grep_options(get_root()))
   end, { desc = "Telescope: リポジトリ内をgrep検索" })
   keymap("n", "<leader>g", function() grep_word(vim.fn.expand("<cword>")) end, { desc = "Telescope: カーソル下の単語をgrep検索" })
   keymap("n", "<leader>gy", grep_yank_text, { desc = "Telescope: yank内容をgrep検索" })
@@ -59,6 +165,37 @@ local function set_keymaps()
   keymap("n", "<leader>k", telescope_picker("keymaps"), { desc = "Telescope: キーマップ一覧を表示" })
 end
 
+-- 標準の results_scrolling_* は Normal モードでスクロール量が v:count として再適用される。
+local function move_half_page(direction)
+  return function(prompt_bufnr)
+    local picker = require("telescope.actions.state").get_current_picker(prompt_bufnr)
+    local count = picker.manager:num_results()
+    if count == 0 then return end
+
+    local height = vim.api.nvim_win_get_height(picker.results_win)
+    local step = direction * math.max(1, math.floor(height / 2))
+    local first, last = picker:get_row(1), picker:get_row(count)
+    local top, bottom = math.min(first, last), math.max(first, last)
+
+    -- 一覧に収まるときは選択だけを移動し、末尾でも余白までスクロールしない。
+    local current = vim.fn.getwininfo(picker.results_win)[1].topline - 1
+    local target = math.max(top, math.min(current + step, bottom - height + 1))
+    picker:set_selection(math.max(top, math.min(picker:get_selection_row() + step, bottom)))
+    if count > height then
+      vim.api.nvim_win_call(picker.results_win, function()
+        vim.fn.winrestview({ topline = target + 1 })
+      end)
+    end
+  end
+end
+
+local scroll_mappings = {
+  ["<C-d>"] = move_half_page(1),
+  ["<C-u>"] = move_half_page(-1),
+  ["<PageDown>"] = "preview_scrolling_down",
+  ["<PageUp>"] = "preview_scrolling_up",
+}
+
 return {
   {
     'nvim-telescope/telescope.nvim',
@@ -68,10 +205,11 @@ return {
     opts = {
       defaults = {
         mappings = {
-          n = {
+          i = scroll_mappings,
+          n = vim.tbl_extend("force", scroll_mappings, {
             ["<C-n>"] = "move_selection_next",
             ["<C-p>"] = "move_selection_previous",
-          },
+          }),
         },
         layout_strategy = "vertical",
         layout_config = {
