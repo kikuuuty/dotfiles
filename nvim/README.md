@@ -118,14 +118,24 @@ nvim\install.bat
 - Visual mode の `<leader>s`: 選択範囲をアルファベット順にソート。`#include` 行の整理に使います。
 - `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>`: window 移動。
 - `n` / `N`: 検索結果へ移動して画面中央に表示。
-- `gd` / `gD` / `gr` / `gt` / `gi`: LSP の定義、宣言、参照、型定義、実装へ移動。
-- `<leader>gd` / `<leader>gr` / `<leader>gt` / `<leader>gi` / `<leader>gI` / `<leader>go`: Telescope 経由の LSP jump / 一覧。
 - `[d` / `]d`: 前後の diagnostic へ移動。
 - `<leader>e`: 現在位置の diagnostic を表示。
 - `<leader>rn`: LSP rename。
 - Insert mode の `<C-K>`: LuaSnip snippet を展開。
 - Insert / Select mode の `<C-l>` / `<C-h>`: LuaSnip の次 / 前の位置へ jump。
 - Insert / Select mode の `<C-e>`: LuaSnip の choice を切り替え。
+
+### LSP の移動と検索
+
+| LSP | Telescope | 機能 | 用途 |
+|---|---|---|---|
+| `gd` | `<leader>gd` | 定義へ移動 | 関数の中身を読む |
+| `gD` | — | 宣言へ移動 | ヘッダーの宣言を確認する |
+| — | `<leader>gr` | 参照一覧 | 使用箇所を調べる |
+| `gt` | `<leader>gt` | 型定義へ移動 | 変数の型を調べる |
+| — | `<leader>gi` | 実装へ移動 | オーバーライド先を調べる |
+| — | `<leader>gI` | 呼び出し元一覧 | この関数をどこから呼ぶか調べる |
+| — | `<leader>go` | 呼び出し先一覧 | この関数が何を呼ぶか調べる |
 
 ## 確認
 

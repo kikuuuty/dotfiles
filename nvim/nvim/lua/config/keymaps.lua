@@ -19,11 +19,9 @@ keymap("n", "<leader>e", diagnostic.open_float, { desc = "Diagnostic: 現在位�
 
 -- LSP jump keymaps
 local lsp_buf = vim.lsp.buf
-keymap("n", "gd", lsp_buf.definition, { desc = "LSP: 定義へ移動" })
-keymap("n", "gD", lsp_buf.declaration, { desc = "LSP: 宣言へ移動" })
-keymap("n", "gr", lsp_buf.references, { desc = "LSP: 参照へ移動" })
-keymap("n", "gt", lsp_buf.type_definition, { desc = "LSP: 型定義へ移動" })
-keymap("n", "gi", lsp_buf.implementation, { desc = "LSP: 実装へ移動" })
+keymap("n", "gd", lsp_buf.definition, { desc = "LSP: 定義へ移動（関数の中身を読む）" })
+keymap("n", "gD", lsp_buf.declaration, { desc = "LSP: 宣言へ移動（ヘッダーの宣言を確認する）" })
+keymap("n", "gt", lsp_buf.type_definition, { desc = "LSP: 型定義へ移動（変数の型を調べる）" })
 keymap("n", "<leader>rn", lsp_buf.rename, { desc = "LSP: シンボル名を変更" })
 
 -- Visual: 選択範囲をアルファベット順にソート
