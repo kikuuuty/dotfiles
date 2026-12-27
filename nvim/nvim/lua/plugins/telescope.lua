@@ -70,25 +70,54 @@ local function buffer_options(root)
   })
 end
 
-local function grep_options(cwd, search)
-  local opts = { cwd = cwd, search = search }
-  if search then
-    opts.additional_args = { "--word-regexp" }
-    -- grep_string は空文字のときだけ列番号のない反転検索になる。
-    opts.__inverted = search == ""
+local function location_options(name, root, search)
+  local makers = require("telescope.make_entry")
+  local conf = require("telescope.config").values
+  local opts = {}
+  local make_entry
+  local buffer_only = name == "current_buffer_fuzzy_find"
+  local diagnostic = name == "diagnostics"
+  local grep = name == "grep_string" or name == "live_grep"
+  if grep then
+    opts.cwd, opts.search = root, search
+    if search then
+      opts.additional_args = { "--word-regexp" }
+      opts.__inverted = search == ""
+    end
+    make_entry = makers.gen_from_vimgrep(opts)
+  elseif buffer_only then
+    opts.results_ts_highlight = false
+    make_entry = makers.gen_from_buffer_lines(opts)
+  elseif diagnostic then
+    make_entry = makers.gen_from_diagnostics(opts)
+  else
+    make_entry = makers.gen_from_quickfix(opts)
   end
 
-  local make_entry = require("telescope.make_entry").gen_from_vimgrep(opts)
   local function display(entry)
-    local file = filename_column(entry.filename, 24)
-    local prefix = string.format("%s %5d │ ", file, entry.lnum)
-    local code = entry.text:gsub("^%s+", "")
+    local path = entry.filename ~= "" and entry.filename or "[No Name]"
+    local file = buffer_only and "" or filename_column(path, 24) .. " "
+    if diagnostic then
+      file = entry.type:sub(1, 1) .. " " .. file
+    end
+    local prefix = file .. string.format("%5d │ ", entry.lnum)
+    local text = entry.text
+    local code = text:gsub("^%s+", "")
     local highlights = { { { #file, #prefix }, "Comment" } }
+    if diagnostic then
+      local severity = entry.type:sub(1, 1) .. entry.type:sub(2):lower()
+      table.insert(highlights, { { 0, 1 }, "Diagnostic" .. severity })
+    end
 
-    -- Find Word の入力欄は絞り込み用なので、元の検索語は rg の列位置で強調する。
-    if search and entry.col then
-      local start = #prefix + entry.col - 1 - (#entry.text - #code)
-      local first, last = math.max(#prefix, start), start + #search
+    -- 元のバイト列位置から、表示時に除去したインデント分を引く。
+    local item = entry.value
+    local length = search and #search
+    if type(item) == "table" and item.end_lnum == entry.lnum and item.end_col then
+      length = item.end_col - entry.col
+    end
+    if length and entry.col then
+      local start = #prefix + entry.col - 1 - (#text - #code)
+      local first, last = math.max(#prefix, start), start + length
       if first < last then
         table.insert(highlights, { { first, last }, "TelescopeMatching" })
       end
@@ -99,14 +128,75 @@ local function grep_options(cwd, search)
   -- 表示だけを変え、ジャンプや quickfix には元のパス・行・列を渡す。
   opts.entry_maker = function(line)
     local entry = make_entry(line)
+    if not entry then return end
     entry.display = display
     return entry
   end
-  opts.previewer = require("telescope.config").values.grep_previewer(opts)
+  opts.previewer = (grep or buffer_only) and conf.grep_previewer(opts) or conf.qflist_previewer(opts)
   opts.previewer.title = function(_, entry)
-    return entry and entry.filename or "Grep Preview"
+    if not entry then return "Preview" end
+    local path = entry.filename
+    if path == "" then return "[No Name]" end
+    if grep then return path end
+    return (vim.fs.relpath(root, path) or vim.fn.fnamemodify(path, ":~")):gsub("/", "\\")
   end
   return opts
+end
+
+-- fromRanges は常に呼び出し元の位置。呼び出し先には to.selectionRange を使い、
+-- 一覧のコード、プレビュー、ジャンプ先を同じファイルの同じ位置に揃える。
+local function call_hierarchy(opts, outgoing)
+  local buf = vim.api.nvim_get_current_buf()
+  local win = vim.api.nvim_get_current_win()
+  local method = outgoing and "callHierarchy/outgoingCalls" or "callHierarchy/incomingCalls"
+  local function show(client, calls)
+    local locations, names = {}, {}
+    for _, call in ipairs(calls or {}) do
+      local item = outgoing and call.to or call.from
+      local ranges = outgoing and { item.selectionRange } or call.fromRanges
+      for _, range in ipairs(ranges) do
+        local location = { uri = item.uri, range = range }
+        table.insert(locations, location)
+        names[location] = item.name
+      end
+    end
+    if #locations == 0 then return vim.notify("呼び出し階層の候補がありません") end
+    local items = vim.lsp.util.locations_to_items(locations, client.offset_encoding)
+    for _, item in ipairs(items) do
+      if not item.text:find("%S") then item.text = names[item.user_data] or "" end
+    end
+    require("telescope.pickers").new(opts, {
+      prompt_title = outgoing and "LSP Outgoing Calls" or "LSP Incoming Calls",
+      finder = require("telescope.finders").new_table({ results = items, entry_maker = opts.entry_maker }),
+      sorter = require("telescope.config").values.generic_sorter(opts),
+      push_cursor_on_edit = true,
+      push_tagstack_on_edit = true,
+    }):find()
+  end
+
+  vim.lsp.buf_request_all(buf, "textDocument/prepareCallHierarchy", function(client)
+    return vim.lsp.util.make_position_params(win, client.offset_encoding)
+  end, function(results)
+    local choices = {}
+    for id, result in pairs(results) do
+      for _, item in ipairs(result.result or {}) do
+        table.insert(choices, { client = vim.lsp.get_client_by_id(id), item = item })
+      end
+    end
+    local function request(choice)
+      if not choice or not choice.client then return end
+      choice.client:request(method, { item = choice.item }, function(err, calls)
+        if err then return vim.notify(err.message, vim.log.levels.WARN) end
+        show(choice.client, calls)
+      end, buf)
+    end
+    if #choices == 0 then return vim.notify("呼び出し階層を取得できません") end
+    if #choices == 1 then return request(choices[1]) end
+    vim.ui.select(choices, {
+      prompt = "呼び出し階層の対象",
+      format_item = function(choice) return choice.item.detail or choice.item.name end,
+    }, request)
+  end)
 end
 
 local function set_keymaps()
@@ -127,8 +217,18 @@ local function set_keymaps()
     end
   end
 
+  local function location_picker(name)
+    return function()
+      local opts = location_options(name, get_root())
+      if name == "lsp_incoming_calls" or name == "lsp_outgoing_calls" then
+        return call_hierarchy(opts, name == "lsp_outgoing_calls")
+      end
+      require("telescope.builtin")[name](opts)
+    end
+  end
+
   local function grep_word(search)
-    require('telescope.builtin').grep_string(grep_options(get_root(), search))
+    require('telescope.builtin').grep_string(location_options("grep_string", get_root(), search))
   end
 
   local function grep_yank_text()
@@ -157,20 +257,18 @@ local function set_keymaps()
     opts.prompt_title = "Recent Files"
     require("telescope.builtin").oldfiles(opts)
   end, { desc = "Telescope: 最近開いたファイルを検索" })
-  keymap("n", "<leader>f", function()
-    require('telescope.builtin').live_grep(grep_options(get_root()))
-  end, { desc = "Telescope: リポジトリ内をgrep検索" })
+  keymap("n", "<leader>f", location_picker("live_grep"), { desc = "Telescope: リポジトリ内をgrep検索" })
   keymap("n", "<leader>g", function() grep_word(vim.fn.expand("<cword>")) end, { desc = "Telescope: カーソル下の単語をgrep検索" })
   keymap("n", "<leader>gy", grep_yank_text, { desc = "Telescope: yank内容をgrep検索" })
   keymap("n", "<leader>g*", grep_clipboard_text, { desc = "Telescope: クリップボード内容をgrep検索" })
-  keymap("n", "<leader>/", telescope_picker("current_buffer_fuzzy_find"), { desc = "Telescope: 現在バッファ内を検索" })
-  keymap("n", "<leader>gd", telescope_picker("lsp_definitions"), { desc = "Telescope: 定義へ移動" })
-  keymap("n", "<leader>gr", telescope_picker("lsp_references"), { desc = "Telescope: 参照一覧を表示" })
-  keymap("n", "<leader>gt", telescope_picker("lsp_type_definitions"), { desc = "Telescope: 型定義へ移動" })
-  keymap("n", "<leader>gi", telescope_picker("lsp_implementations"), { desc = "Telescope: 実装へ移動" })
-  keymap("n", "<leader>gI", telescope_picker("lsp_incoming_calls"), { desc = "Telescope: 呼び出し元一覧を表示" })
-  keymap("n", "<leader>go", telescope_picker("lsp_outgoing_calls"), { desc = "Telescope: 呼び出し先一覧を表示" })
-  keymap("n", "<leader>q", telescope_picker("diagnostics"), { desc = "Telescope: 診断一覧を表示" })
+  keymap("n", "<leader>/", location_picker("current_buffer_fuzzy_find"), { desc = "Telescope: 現在バッファ内を検索" })
+  keymap("n", "<leader>gd", location_picker("lsp_definitions"), { desc = "Telescope: 定義へ移動" })
+  keymap("n", "<leader>gr", location_picker("lsp_references"), { desc = "Telescope: 参照一覧を表示" })
+  keymap("n", "<leader>gt", location_picker("lsp_type_definitions"), { desc = "Telescope: 型定義へ移動" })
+  keymap("n", "<leader>gi", location_picker("lsp_implementations"), { desc = "Telescope: 実装へ移動" })
+  keymap("n", "<leader>gI", location_picker("lsp_incoming_calls"), { desc = "Telescope: 呼び出し元一覧を表示" })
+  keymap("n", "<leader>go", location_picker("lsp_outgoing_calls"), { desc = "Telescope: 呼び出し先一覧を表示" })
+  keymap("n", "<leader>q", location_picker("diagnostics"), { desc = "Telescope: 診断一覧を表示" })
   keymap("n", "<leader>h", telescope_picker("help_tags"), { desc = "Telescope: ヘルプを検索" })
   keymap("n", "<leader>k", telescope_picker("keymaps"), { desc = "Telescope: キーマップ一覧を表示" })
 end

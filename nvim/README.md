@@ -89,12 +89,13 @@ nvim\install.bat
 - `<leader>g` はカーソル下の単語を repository root 全体で grep します。
 - `<leader>gy` は yank したテキストを grep します。
 - `<leader>g*` はクリップボードのテキストを grep します。
-- `<leader>/` は現在 buffer 内を fuzzy 検索します。
+- `<leader>/` は現在のバッファを fuzzy 検索します。一覧には行番号と行頭の空白を除いたコードだけを表示します。
 - `<leader>b` はプレビューなしでバッファを最近使った順に表示します。直前のバッファがあれば最初に選択され、Enter で戻れます。
   - `●` は現在、`○` は直前、`+` は未保存、`=` は読み取り専用です。ファイル名の右に Git ルートからの相対ディレクトリを表示し、リポジトリ外のバッファも一覧に残します。
-- `<leader>q`、`<leader>h`、`<leader>k` は diagnostic、help、keymap の一覧です。
-- `<leader>gd`、`<leader>gr`、`<leader>gt`、`<leader>gi`、`<leader>gI`、`<leader>go` は Telescope 経由の LSP 一覧です。
-- 上記の grep 4 種類では、ファイル名（24 桁、長い場合は中央を省略）、行番号（5 桁右揃え）、行頭の空白を除いたコードを表示します。選択中のファイルの相対パスはプレビューのタイトルで確認できます。
+- `<leader>q` は診断一覧です。先頭の `E`（エラー）、`W`（警告）、`I`（情報）、`H`（ヒント）を色分けし、ファイル名、行番号、診断メッセージを表示します。
+- `<leader>h`、`<leader>k` は help、keymap の一覧です。
+- LSP の `<leader>gd`（定義）、`<leader>gr`（参照）、`<leader>gt`（型定義）、`<leader>gi`（実装）は、候補が1件なら直接移動します。`<leader>gI` は呼び出し元の使用箇所、`<leader>go` は呼び出し先のシンボル位置を一覧にします。
+- grep と LSP の一覧では、ファイル名（24 桁、長い場合は中央を省略）、行番号（5 桁右揃え）、行頭の空白を除いたコードを表示します。選択中のファイルのパスはプレビューのタイトルで確認できます。
 - その他の一覧では標準の `path_display` 設定で `filename.ext (path/to/parent/)` 形式にし、括弧内を薄く表示します。
 - `telescope-fzf-native.nvim` は smart case の fuzzy sorter として使います。
 - `telescope-fzf-native.nvim` は Windows 用の独自 build 関数を持ち、CMake configure/build 後に `libfzf.dll` を期待位置へ移します。
