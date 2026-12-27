@@ -3,8 +3,8 @@
 ## リポジトリ概要
 - これは Windows 向けの個人 dotfiles リポジトリで、アプリではない。package manifest、テスト、lint/typecheck、CI はない。
 - インストーラは `mklink` でシンボリックリンクを作る batch ファイル。コピーに置き換えず、権限のある Command Prompt から実行する。
-- `nvim/install.bat` は `nvim/nvim` を `%LOCALAPPDATA%\nvim` にリンクする。`vim/install.bat` は `.vimrc`、`.gvimrc`、`.vim`、`git/install.bat` は `.gitconfig` をリンクする。
-- 各サブディレクトリの README (`nvim/README.md`、`vim/README.md`、`git/README.md`) に現在の運用メモがある。設定変更時は必要なら README も更新する。
+- `nvim/install.bat` は `nvim/nvim` を `%LOCALAPPDATA%\nvim` にリンクする。`git/install.bat` は `.gitconfig` をリンクする。
+- 各サブディレクトリの README (`nvim/README.md`、`git/README.md`) に現在の運用メモがある。設定変更時は必要なら README も更新する。
 
 ## Neovim 設定
 - エントリポイントは `nvim/nvim/init.lua`。`config.options`、`config.lazy`、`config.keymaps` を読み込む。GUI 共通のオプションは `config.options` に置く。
@@ -19,11 +19,8 @@
 
 ## 検証
 - リポジトリ全体の自動テストはない。Neovim Lua を変更したら、repo root から `nvim --headless -u nvim/nvim/init.lua "+qa"` で smoke load する。新規環境では plugin bootstrap や native build が走ることがある。
-- Vim 設定を変更したら、repo root から `vim -Nu vim/.vimrc -n -es -c "qa!"` で読み込み確認できる。
 - 実行時依存の確認には、この設定が前提にしている Neovim コマンド `:Lazy`、`:Mason`、`:TSUpdate` を使う。
 
 ## 編集メモ
 - Windows/Japanese 前提を保つ。設定は DOS 改行、UTF-8 BOM、日本語コメント、Windows パスを好む。
-- 旧 Vim のエントリポイントは `vim/.vimrc`。`vim/install.bat` は `.vimrc_local` をリンクしないが、HOME 側に存在する場合は `.vimrc` の最後で source する。GUI 専用設定は `vim/.gvimrc` にある。
-- Vim の `ftdetect` は `glsl`、`hlsl`、`ispc`、`lua` だけ。`BUILD`、`WORKSPACE`、`bzl`、`cg`、`shaderlab` の自動検出は削除済み。
 - `git/.gitconfig` には個人 identity、editor、pager、LFS filter、alias が入っている。明示依頼なしに identity や個人ツールパスを変更しない。
