@@ -345,21 +345,31 @@ local function selection_status(picker)
 end
 
 -- 標準の results_scrolling_* は Normal モードでスクロール量が v:count として再適用される。
-local function move_half_page(direction)
+local function scroll_results(direction, unit)
   return function(prompt_bufnr)
     local picker = require("telescope.actions.state").get_current_picker(prompt_bufnr)
-    local count = picker.manager:num_results()
+    -- 検索件数が Telescope の表示上限を超えても、選択できる範囲内で止める。
+    local count = picker.manager and math.min(picker.manager:num_results(), picker.max_results) or 0
     if count == 0 then return end
 
     local height = vim.api.nvim_win_get_height(picker.results_win)
-    local step = direction * math.max(1, math.floor(height / 2))
+    if unit == "line" and count <= height then return end
+    local step = direction * (unit == "line" and 1 or math.max(1, math.floor(height / 2)))
     local first, last = picker:get_row(1), picker:get_row(count)
     local top, bottom = math.min(first, last), math.max(first, last)
 
-    -- 一覧に収まるときは選択だけを移動し、末尾でも余白までスクロールしない。
+    -- 末尾の余白までスクロールしないように表示範囲を制限する。
     local current = vim.fn.getwininfo(picker.results_win)[1].topline - 1
     local target = math.max(top, math.min(current + step, bottom - height + 1))
-    picker:set_selection(math.max(top, math.min(picker:get_selection_row() + step, bottom)))
+    local row = picker:get_selection_row()
+    if unit == "line" then
+      -- 選択が画面外に出るときだけ移動し、それ以外はプレビューも維持する。
+      if target == current then return end
+      local visible = math.max(target, math.min(row, target + height - 1))
+      if visible ~= row then picker:set_selection(visible) end
+    else
+      picker:set_selection(math.max(top, math.min(row + step, bottom)))
+    end
     if count > height then
       vim.api.nvim_win_call(picker.results_win, function()
         vim.fn.winrestview({ topline = target + 1 })
@@ -369,8 +379,10 @@ local function move_half_page(direction)
 end
 
 local scroll_mappings = {
-  ["<C-d>"] = move_half_page(1),
-  ["<C-u>"] = move_half_page(-1),
+  ["<C-d>"] = scroll_results(1, "half_page"),
+  ["<C-u>"] = scroll_results(-1, "half_page"),
+  ["<C-e>"] = scroll_results(1, "line"),
+  ["<C-y>"] = scroll_results(-1, "line"),
   ["<PageDown>"] = "preview_scrolling_down",
   ["<PageUp>"] = "preview_scrolling_up",
 }
