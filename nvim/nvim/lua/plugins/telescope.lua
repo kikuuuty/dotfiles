@@ -398,11 +398,19 @@ return {
     init = set_keymaps,
     dependencies = { 'nvim-lua/plenary.nvim', 'nvim-telescope/telescope-fzf-native.nvim' },
     opts = {
+      pickers = {
+        live_grep = { initial_mode = "insert" },
+        current_buffer_fuzzy_find = { initial_mode = "insert" },
+      },
       defaults = {
+        initial_mode = "normal",
         get_status_text = selection_status,
         mappings = {
           i = scroll_mappings,
           n = vim.tbl_extend("force", scroll_mappings, {
+            ["/"] = function() vim.cmd("startinsert!") end,
+            ["g<BS>"] = "nop",
+            ["g<C-h>"] = "nop",
             ["<C-n>"] = "move_selection_next",
             ["<C-p>"] = "move_selection_previous",
           }),
