@@ -494,32 +494,8 @@ return {
     lazy = true,
     build = function()
       local plugin_dir = vim.fn.stdpath("data") .. "/lazy/telescope-fzf-native.nvim"
-      local cmakelists = plugin_dir .. "/CMakeLists.txt"
       local build_dir  = plugin_dir .. "/build"
       local dll_path   = build_dir .. "/libfzf.dll"
-
-      -- CMake 4.x系が3.5未満の互換性を切ったためfzf-nativeのCMakeLists.txtのバージョン指定をパッチする
-      if vim.fn.filereadable(cmakelists) == 1 then
-        -- 念のため cmake_minimum_required 行を検索する
-        local lines = vim.fn.readfile(cmakelists)
-        for i, line in ipairs(lines) do
-          local v = line:match("^%s*cmake_minimum_required%s*%(%s*VERSION%s*([%d%.]+)")
-          if v then
-            local function ver_lt(a,b)
-              local function split(s) local t={} for n in s:gmatch("%d+") do t[#t+1]=tonumber(n) end return t end
-              local A,B=split(a),split(b)
-              for k=1,math.max(#A,#B) do local x,y=A[k] or 0,B[k] or 0 if x~=y then return x<y end end
-              return false
-            end
-            -- 3.5未満の場合のみ書き換え
-            if ver_lt(v, "3.5") then
-              lines[i] = "cmake_minimum_required(VERSION 3.16)"
-              vim.fn.writefile(lines, cmakelists)
-            end
-            break
-          end
-        end
-      end
 
       -- 古いキャッシュを削除
       vim.fn.delete(build_dir, "rf")
